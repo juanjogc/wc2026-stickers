@@ -125,7 +125,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   <button class="btn alt" id="bMiss">📋 Copy NOLA list</button>
   <button class="btn alt" id="bDupe">📋 Copy DUPES list</button>
   <button class="btn alt" id="bPrint">🖨️ Print / PDF</button>
-  <div id="msg">Tap a sticker to cycle: Nola → Yala → +1 dupe → +2 … · Long-press (or right-click) steps back · Saved automatically in this browser.</div>
+  <button class="btn alt" id="bSync">🔗 Copy sync link</button>
+  <div id="msg">Tap to cycle: Nola → Yala → +dupes · Long-press / right-click steps back · Auto-saved here · Use 🔗 sync link to move progress between phone and computer.</div>
 </div>
 <div id="wrap"><div id="scale"><div id="story">
   <div class="hdr">
@@ -288,6 +289,30 @@ document.getElementById("bPng").addEventListener("click", exportPNG);
 document.getElementById("bMiss").addEventListener("click", ()=>copyList("missing"));
 document.getElementById("bDupe").addEventListener("click", ()=>copyList("dupes"));
 document.getElementById("bPrint").addEventListener("click", ()=>window.print());
+document.getElementById("bSync").addEventListener("click", copySyncLink);
+
+/* ---------- device sync via URL fragment (no server: state travels inside the link) ---------- */
+function serialize(){ return ALL.map(c=>Math.min(state[c]||0,9)).join(""); }
+function copySyncLink(){
+  const url = location.origin + location.pathname + "#s=" + serialize();
+  if(location.protocol === "file:"){
+    flash("⚠️ You're on the local file — sync links only work with the hosted (github.io) version.");
+  }
+  navigator.clipboard.writeText(url)
+    .then(()=>flash("✅ Sync link copied! Send it to your other device (AirDrop/WhatsApp) and open it there."))
+    .catch(()=>flash("⚠️ Copy blocked — long-press the address bar instead."));
+}
+function importFromHash(){
+  const m = location.hash.match(/^#s=([0-9]{980})$/);
+  if(!m) return;
+  if(confirm("Import collection from this sync link? It will replace this device's saved progress.")){
+    const ns = {};
+    ALL.forEach((c,i)=>{ const v = +m[1][i]; if(v>0) ns[c]=v; });
+    state = ns; save();
+    flash("✅ Synced! Collection imported from link.");
+  }
+  history.replaceState(null, "", location.pathname);  // clean the URL either way
+}
 
 async function exportPNG(){
   const sc = document.getElementById("scale");
@@ -327,7 +352,7 @@ function fit(){
   document.getElementById("wrap").style.height = (1920*(w/1080)+40)+"px";
 }
 window.addEventListener("resize", fit);
-build(); fit();
+importFromHash(); build(); fit();
 </script>
 </body>
 </html>
